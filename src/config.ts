@@ -24,6 +24,7 @@ const defaultConfig: ResolvedConfigType = {
   offset: 24,
   mobileOffset: 16,
   dir: "ltr",
+  topLayer: false,
   toastOptions: {
     position: "bottom-right",
     closeButton: false,

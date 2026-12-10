@@ -88,6 +88,18 @@
       <button data-act="dismiss">dismiss all</button>
     </fieldset>
 
+    <fieldset>
+      <legend>Modal dialog (topLayer)</legend>
+      <button id="open-modal">open a modal dialog</button>
+    </fieldset>
+
+    <dialog id="modal" aria-labelledby="modal-title">
+      <h2 id="modal-title">Modal dialog</h2>
+      <p>The toasts stay visible, clickable and announced above this dialog.</p>
+      <button id="modal-toast">show a toast</button>
+      <button id="modal-close">close</button>
+    </dialog>
+
     <p><a href="https://example.com">Link after the buttons</a> — to check the tab order.</p>
 
     <script type="module">
@@ -160,6 +172,15 @@
       document
         .querySelectorAll("button[data-act]")
         .forEach((b) => b.addEventListener("click", () => acts[b.dataset.act]()));
+
+      // toasts must stay usable above a modal <dialog>
+      toast.config({ topLayer: true });
+      const modal = document.getElementById("modal");
+      document.getElementById("open-modal").addEventListener("click", () => modal.showModal());
+      document.getElementById("modal-close").addEventListener("click", () => modal.close());
+      document
+        .getElementById("modal-toast")
+        .addEventListener("click", () => toast.success("Above the dialog", { closeButton: true }));
       window.toast = toast;
     </script>
   </body>
