@@ -172,3 +172,54 @@ it("topLayer: is off by default and can be turned off again", async () => {
   dialog.close();
   dialog.remove();
 });
+
+it("topLayer: follows an open manual popover, even when the page locks its background", async () => {
+  const sibling = document.createElement("div");
+  const popover = document.createElement("div");
+  popover.setAttribute("popover", "manual");
+  document.body.append(sibling, popover);
+  toast.config({ topLayer: true });
+  toast("hello", { closeButton: true, duration: 0 });
+  await vi.waitFor(() => expect(toasts()).toHaveLength(1));
+  const host = document.querySelector("[data-sonner-toasters]")!;
+  const announcer = document.querySelector("[data-sonner-announcer]")!;
+
+  popover.showPopover();
+  // what an application does to emulate a modal, right as the popover opens: everything but the popover
+  // becomes inert, the toasts and the announcer included, before they have been moved
+  const locked = [...document.body.children].filter((el) => el !== popover) as HTMLElement[];
+  locked.forEach((el) => (el.inert = true));
+  await vi.waitFor(() => expect(host.parentElement).toBe(popover));
+  expect((host as HTMLElement).inert).toBe(false);
+  expect(announcer.parentElement).toBe(popover);
+  await vi.waitFor(() => {
+    const rect = toasts()[0].getBoundingClientRect();
+    expect(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)).toBe(host);
+  });
+
+  popover.hidePopover();
+  locked.forEach((el) => (el.inert = false));
+  await vi.waitFor(() => expect(host.parentElement).toBe(document.body));
+  expect(announcer.parentElement).toBe(document.body);
+
+  // an auto popover (tooltip, menu) is left alone, and a modal dialog wins over a manual popover
+  const auto = document.createElement("div");
+  auto.setAttribute("popover", "auto");
+  document.body.append(auto);
+  auto.showPopover();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(host.parentElement).toBe(document.body);
+  auto.hidePopover();
+
+  const dialog = document.createElement("dialog");
+  document.body.append(dialog);
+  popover.showPopover();
+  await vi.waitFor(() => expect(host.parentElement).toBe(popover));
+  dialog.showModal();
+  await vi.waitFor(() => expect(host.parentElement).toBe(dialog));
+  dialog.close();
+  await vi.waitFor(() => expect(host.parentElement).toBe(popover));
+  popover.hidePopover();
+  await vi.waitFor(() => expect(host.parentElement).toBe(document.body));
+  [sibling, popover, auto, dialog].forEach((el) => el.remove());
+});

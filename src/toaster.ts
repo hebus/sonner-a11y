@@ -57,17 +57,33 @@ export function getRegion(): HTMLElement {
 let topLayerObserver: MutationObserver | null = null;
 
 /**
- * A modal <dialog> renders in the top layer and makes everything outside of its subtree inert, so a
- * toast left in <body> is hidden behind it, or, as a popover, visible but impossible to click or focus,
- * and its live region is no longer announced. Following the open modal dialog fixes both.
+ * An element in the top layer covers the page whatever the z-index of what is behind it, so a toast left
+ * in <body> is hidden. A modal <dialog> also makes everything outside of its subtree inert, and so can a
+ * page that locks its background behind a manual popover: the toasts would then be visible at best, but
+ * impossible to click or focus, and their live region would no longer be announced. Following the last
+ * open modal dialog, or else the last open manual popover, fixes both.
  */
+function topLayerParent(): HTMLElement {
+  const modals = document.querySelectorAll<HTMLElement>("dialog[open]:modal");
+  if (modals.length) return modals[modals.length - 1];
+  // :popover-open throws as an invalid selector where the Popover API is missing
+  if (CSS.supports("selector(:popover-open)")) {
+    const popovers = document.querySelectorAll<HTMLElement>("[popover=manual]:popover-open");
+    if (popovers.length) return popovers[popovers.length - 1];
+  }
+  return document.body;
+}
+
 function syncTopLayer() {
   const host = toastersHost;
   if (!host) return;
-  const modals = document.querySelectorAll<HTMLDialogElement>("dialog[open]:modal");
-  const parent = (config.topLayer && modals[modals.length - 1]) || document.body;
+  const parent = config.topLayer ? topLayerParent() : document.body;
   for (const el of [host, getAnnouncerHost()]) {
-    if (el && el.parentNode !== parent) parent.appendChild(el);
+    if (!el || el.parentNode === parent) continue;
+    parent.appendChild(el);
+    // an application that locks its background right as the popover opens marks the siblings it sees in
+    // <body>, the toasts included, before they are moved: inside the top-layer element they must work
+    if (parent !== document.body) el.inert = false;
   }
 }
 
@@ -75,6 +91,7 @@ function updateTopLayer() {
   if (!config.topLayer || typeof MutationObserver === "undefined") {
     topLayerObserver?.disconnect();
     topLayerObserver = null;
+    document.removeEventListener("toggle", syncTopLayer, true);
     syncTopLayer();
     return;
   }
@@ -87,6 +104,8 @@ function updateTopLayer() {
       attributeFilter: ["open"],
       childList: true,
     });
+    // a popover has no attribute for its state: `toggle` does not bubble, hence the capture phase
+    document.addEventListener("toggle", syncTopLayer, true);
   }
   syncTopLayer();
 }
