@@ -47,6 +47,13 @@ export type ToasterType = {
   mobileOffset?: number;
   gap?: number;
   dir?: "rtl" | "ltr";
+  /**
+   * Keeps the toasts usable above a modal `<dialog>` (opened with `showModal()`). A modal dialog sits
+   * in the browser's top layer and makes everything outside of it inert, so the toasts, and the live
+   * region that announces them, are moved into the open modal dialog and back to `<body>` when it
+   * closes. Off by default. The dialog must be in the light DOM of the document.
+   */
+  topLayer?: boolean;
   toastOptions?: ToastOptionsType;
   a11y?: A11yOptionsType;
 };

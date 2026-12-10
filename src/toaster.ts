@@ -1,15 +1,19 @@
 import { regionLabel, rememberToasterPosition, setExpandSource, wireRegion } from "./a11y.js";
-import { ensureAnnouncer } from "./announcer.js";
+import { ensureAnnouncer, getAnnouncerHost } from "./announcer.js";
 import { config, registerConfigUpdateCallback } from "./config.js";
 import { Position } from "./types.js";
 
 import style from "./style.css?inline";
+
+// kept apart from the DOM: a removed dialog takes the host with it, and a query could not find it any more
+let toastersHost: HTMLElement | null = null;
 
 function getContainer(): ShadowRoot {
   const toasters = document.querySelector("[data-sonner-toasters]")?.shadowRoot;
   if (toasters) return toasters;
 
   const app = document.createElement("div");
+  toastersHost = app;
   app.setAttribute("data-sonner-toasters", "");
   document.body.appendChild(app);
   const shadow = app.attachShadow({ mode: "open" });
@@ -44,11 +48,51 @@ export function getRegion(): HTMLElement {
   wireRegion(region, shadow);
   // created here so a toast.config() call at boot warms the live region up long before the first toast
   ensureAnnouncer();
+  // the host may be created while a modal dialog is already open
+  if (config.topLayer) syncTopLayer();
 
   return region;
 }
 
+let topLayerObserver: MutationObserver | null = null;
+
+/**
+ * A modal <dialog> renders in the top layer and makes everything outside of its subtree inert, so a
+ * toast left in <body> is hidden behind it, or, as a popover, visible but impossible to click or focus,
+ * and its live region is no longer announced. Following the open modal dialog fixes both.
+ */
+function syncTopLayer() {
+  const host = toastersHost;
+  if (!host) return;
+  const modals = document.querySelectorAll<HTMLDialogElement>("dialog[open]:modal");
+  const parent = (config.topLayer && modals[modals.length - 1]) || document.body;
+  for (const el of [host, getAnnouncerHost()]) {
+    if (el && el.parentNode !== parent) parent.appendChild(el);
+  }
+}
+
+function updateTopLayer() {
+  if (!config.topLayer || typeof MutationObserver === "undefined") {
+    topLayerObserver?.disconnect();
+    topLayerObserver = null;
+    syncTopLayer();
+    return;
+  }
+  if (!topLayerObserver) {
+    // childList: a dialog that is removed from the DOM takes the toasts with it
+    topLayerObserver = new MutationObserver(syncTopLayer);
+    topLayerObserver.observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["open"],
+      childList: true,
+    });
+  }
+  syncTopLayer();
+}
+
 function updateToasterConfig() {
+  updateTopLayer();
   const region = getRegion();
   // the hotkey and the region label are both configurable after the region was created
   region.setAttribute("aria-label", regionLabel());

@@ -7,6 +7,7 @@ import { Usage } from '@/components/Usage';
 import { Expand } from '@/components/expand';
 import Foot from '@/components/foot';
 import { Hero } from '@/components/hero';
+import { Modal } from '@/components/modal';
 import { Position } from '@/components/position';
 import { Theme } from '@/components/theme';
 
@@ -22,6 +23,7 @@ export default function Home() {
                     <Theme />
                     <Position />
                     <Expand />
+                    <Modal />
                     <Other />
                 </div>
             </main>

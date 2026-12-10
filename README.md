@@ -144,6 +144,7 @@ toast.config({
   offset: 16, // Margin
   mobileOffset: 16, // Mobile margin
   dir: "ltr", // Text direction
+  topLayer: false, // Stay usable above modal <dialog> elements, see below
   toastOptions: {
     position: "top-right", // Position
     duration: 4000, // Duration in milliseconds
@@ -158,6 +159,21 @@ toast.config({
 
 > `toast.config()` merges into the current configuration, so you can call it more than once and only
 > pass what changes. Use `toast.resetConfig()` to go back to the shipped defaults.
+
+### Modal dialogs
+
+A `<dialog>` opened with `showModal()` lives in the browser's top layer: it covers the page whatever the
+`z-index`, and it makes everything outside of its subtree inert. Toasts left in `<body>` would be
+hidden behind it, and even a popover raised above it could be neither clicked nor focused, nor would its
+live region be announced. With `topLayer: true` the toasts and the live region follow the open modal
+dialog (the last one, if several are stacked) and go back to `<body>` when it closes.
+
+```javascript
+toast.config({ topLayer: true });
+```
+
+The dialog must be in the light DOM of the document, and its own `transform` or `filter`, if any, becomes
+the containing block of the toasts. Off by default.
 
 ## 🎨 Theming
 

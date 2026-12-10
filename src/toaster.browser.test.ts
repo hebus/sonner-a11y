@@ -119,3 +119,56 @@ it("leaves the viewport as the containing block for the fixed toasts", async () 
   expect(wrapperStyle.willChange).toBe("auto");
   expect(wrapperStyle.perspective).toBe("none");
 });
+
+it("topLayer: keeps the toasts and the live region usable inside an open modal dialog", async () => {
+  const dialog = document.createElement("dialog");
+  document.body.appendChild(dialog);
+  toast.config({ topLayer: true });
+  toast("hello", { closeButton: true, duration: 0 });
+  await vi.waitFor(() => expect(toasts()).toHaveLength(1));
+  const host = document.querySelector("[data-sonner-toasters]")!;
+  const announcer = document.querySelector("[data-sonner-announcer]")!;
+  expect(host.parentElement).toBe(document.body);
+
+  dialog.showModal();
+  await vi.waitFor(() => expect(host.parentElement).toBe(dialog));
+  expect(announcer.parentElement).toBe(dialog);
+  // hit-testable (not inert): the point lands on the toast once it has finished sliding in
+  await vi.waitFor(() => {
+    const rect = toasts()[0].getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    expect(hit).toBe(host); // retargeted to the shadow host
+  });
+
+  dialog.close();
+  await vi.waitFor(() => expect(host.parentElement).toBe(document.body));
+  expect(announcer.parentElement).toBe(document.body);
+
+  // nested modal dialogs: the toasts follow the last one, and a removed dialog does not take them away
+  const outer = document.createElement("dialog");
+  document.body.appendChild(outer);
+  outer.showModal();
+  await vi.waitFor(() => expect(host.parentElement).toBe(outer));
+  outer.remove();
+  await vi.waitFor(() => expect(host.parentElement).toBe(document.body));
+  expect(host.isConnected).toBe(true);
+  dialog.remove();
+});
+
+it("topLayer: is off by default and can be turned off again", async () => {
+  const dialog = document.createElement("dialog");
+  document.body.appendChild(dialog);
+  toast("hello", { duration: 0 });
+  await vi.waitFor(() => expect(toasts()).toHaveLength(1));
+  const host = document.querySelector("[data-sonner-toasters]")!;
+  dialog.showModal();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(host.parentElement).toBe(document.body);
+
+  toast.config({ topLayer: true });
+  expect(host.parentElement).toBe(dialog);
+  toast.config({ topLayer: false });
+  expect(host.parentElement).toBe(document.body);
+  dialog.close();
+  dialog.remove();
+});

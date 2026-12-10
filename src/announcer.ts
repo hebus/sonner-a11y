@@ -17,6 +17,12 @@ type ChannelType = {
  * announcement channel: nothing in the shadow root carries aria-live or role="status"/"alert".
  */
 let channels: Record<PolitenessType, ChannelType> | null = null;
+let announcerHost: HTMLElement | null = null;
+
+/** The persistent live-region host, so it can follow the toasts into a modal dialog. */
+export function getAnnouncerHost() {
+  return announcerHost;
+}
 
 /** True until the first flush, so a cold announcer gets extra time to be registered by the AT. */
 let justCreated = false;
@@ -52,6 +58,7 @@ export function ensureAnnouncer() {
 
   channels = { polite: createChannel("polite"), assertive: createChannel("assertive") };
   document.body.appendChild(host);
+  announcerHost = host;
   justCreated = true;
 }
 
