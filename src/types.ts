@@ -48,10 +48,12 @@ export type ToasterType = {
   gap?: number;
   dir?: "rtl" | "ltr";
   /**
-   * Keeps the toasts usable above a modal `<dialog>` (opened with `showModal()`). A modal dialog sits
-   * in the browser's top layer and makes everything outside of it inert, so the toasts, and the live
-   * region that announces them, are moved into the open modal dialog and back to `<body>` when it
-   * closes. Off by default. The dialog must be in the light DOM of the document.
+   * Keeps the toasts usable above a modal `<dialog>` (opened with `showModal()`) or a manual popover
+   * (`popover="manual"`). Both sit in the browser's top layer, above everything else, and a modal dialog
+   * (or a page that locks its background behind a popover) makes the rest of the page inert. The toasts,
+   * and the live region that announces them, are moved into the last open modal dialog, or else the last
+   * open manual popover, and back to `<body>` when it closes. Off by default. The dialog or popover must
+   * be in the light DOM of the document.
    */
   topLayer?: boolean;
   toastOptions?: ToastOptionsType;
